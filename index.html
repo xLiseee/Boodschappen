@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smaakvol & Georganiseerd - Weekmenu & Boodschappen</title>
+    <!-- Tailwind CSS voor een modern en responsive design -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome voor prachtige iconen -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Inter voor strakke typografie -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Custom scrollbar voor een premium gevoel */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Navigatie & Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="bg-emerald-500 text-white p-2 rounded-xl shadow-md shadow-emerald-200">
+                    <i class="fa-solid fa-basket-shopping text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold text-slate-900 tracking-tight">Winkel & Menu Planner</h1>
+                    <p class="text-xs text-slate-500">Albert Heijn • Delhaize • Aldi • Action</p>
+                </div>
+            </div>
+            <!-- Quick stats in header -->
+            <div class="flex items-center space-x-4">
+                <button onclick="exportFullList()" class="hidden sm:flex items-center space-x-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 px-3.5 py-2 rounded-xl text-sm font-semibold transition duration-200">
+                    <i class="fa-solid fa-share-nodes"></i>
+                    <span>Deel Lijst</span>
+                </button>
+                <button onclick="resetAllData()" class="text-xs text-red-500 hover:text-red-700 font-medium px-2 py-1 hover:bg-red-50 rounded-lg transition">
+                    <i class="fa-solid fa-trash-can mr-1"></i> Alles Wissen
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-grow max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8">
+        
+        <!-- Notificatie Toast Box (custom alert vervanger) -->
+        <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none bg-slate-950 text-white px-5 py-3.5 rounded-xl shadow-2xl flex items-center space-x-3">
+            <span id="toast-icon" class="text-emerald-400"><i class="fa-solid fa-circle-check"></i></span>
+            <span id="toast-message" class="text-sm font-medium">Melding opgeslagen!</span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            <!-- Linker Kolom: Weekmenu (Lg: 5/12 breed) -->
+            <section class="lg:col-span-5 space-y-6">
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="p-5 border-b border-slate-100 bg-gradient-to-r from-emerald-500/5 to-teal-500/5 flex items-center justify-between">
+                        <div class="flex items-center space-x-2.5">
+                            <i class="fa-solid fa-calendar-week text-emerald-600 text-lg"></i>
+                            <h2 class="text-base font-bold text-slate-800">Mijn Weekmenu</h2>
+                        </div>
+                        <span class="text-xs bg-emerald-100 text-emerald-800 font-semibold px-2.5 py-1 rounded-full">Maandag - Zondag</span>
+                    </div>
+
+                    <!-- Weekmenu Container -->
+                    <div class="p-4 space-y-4 max-h-[72vh] overflow-y-auto" id="weekmenu-container">
+                        <!-- Dynamisch ingeladen dagen komen hier -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- Rechter Kolom: Boodschappenlijst (Lg: 7/12 breed) -->
+            <section class="lg:col-span-7 space-y-6">
+                
+                <!-- Snel Toevoegen Formulier -->
+                <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                    <h3 class="text-sm font-bold text-slate-800 mb-3 flex items-center">
+                        <i class="fa-solid fa-plus-circle text-emerald-500 mr-2"></i>Snel item toevoegen
+                    </h3>
+                    <form id="add-item-form" onsubmit="handleFormSubmit(event)" class="flex flex-col md:flex-row gap-3">
+                        <div class="flex-grow">
+                            <input type="text" id="new-item-name" placeholder="Bijv. Halfvolle melk, Vuilniszakken..." required
+                                class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition duration-150 text-sm">
+                        </div>
+                        <div class="w-full md:w-52">
+                            <select id="new-item-store" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition duration-150 text-sm bg-white cursor-pointer">
+                                <option value="Albert Heijn">🛒 Albert Heijn</option>
+                                <option value="Delhaize">🦁 Delhaize</option>
+                                <option value="Aldi">🇩 Aldi</option>
+                                <option value="Action">🎯 Action</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="bg-emerald-500 hover:bg-emerald-600 active:bg-emerald-700 text-white font-semibold text-sm px-6 py-3 rounded-xl shadow-md shadow-emerald-100 transition duration-150 flex items-center justify-center space-x-2">
+                            <i class="fa-solid fa-plus"></i>
+                            <span>Voeg toe</span>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Boodschappenlijst per Winkel Tabs & Kolommen -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    
+                    <!-- Store Tabs Selector for Mobile (Swipeable or buttons) -->
+                    <div class="flex border-b border-slate-100 p-2 bg-slate-50/50 gap-1 overflow-x-auto select-none" id="store-tabs-header">
+                        <!-- Wordt dynamisch gerenderd voor de actieve winkel weergave op mobiel, of filter functionaliteit -->
+                    </div>
+
+                    <!-- Progress Bar over alle winkels -->
+                    <div class="px-5 py-3 bg-slate-50 border-b border-slate-100 flex items-center justify-between text-xs">
+                        <span class="font-medium text-slate-500">Totaal Voortgang Boodschappen:</span>
+                        <div class="flex items-center space-x-3 w-1/2">
+                            <div class="w-full bg-slate-200 rounded-full h-2">
+                                <div id="total-progress-bar" class="bg-emerald-500 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                            </div>
+                            <span id="total-progress-text" class="font-bold text-slate-700 min-w-[32px] text-right">0%</span>
+                        </div>
+                    </div>
+
+                    <!-- Winkels Grid Layout -->
+                    <div class="p-5 grid grid-cols-1 md:grid-cols-2 gap-6" id="stores-grid">
+                        <!-- Albert Heijn Column -->
+                        <div class="border border-slate-100 rounded-xl overflow-hidden shadow-sm bg-sky-50/10 flex flex-col min-h-[300px]">
+                            <div class="bg-sky-500 text-white p-3.5 flex items-center justify-between">
+                                <div class="flex items-center space-x-2">
+                                    <span class="bg-white/20 px-2.5 py-0.5 rounded-md text-xs font-bold">AH</span>
+                                    <h3 class="font-bold text-sm">Albert Heijn</h3>
+                                </div>
+                                <button onclick="clearChecked('Albert Heijn')" class="text-xs bg-white/10 hover:bg-white/20 px-2 py-1 rounded transition text-sky-50" title="Verwijder afgevinkte items">
+                                    <i class="fa-solid fa-broom"></i>
+                                </button>
+                            </div>
+                            <div class="p-3 flex-grow flex flex-col">
+                                <ul id="list-Albert-Heijn" class="space-y-1.5 flex-grow">
+                                    <!-- AH items go here -->
+                                </ul>
+                            </div>
+                        </div>
+
+                        <!-- Delhaize Column -->
+                        <div class="border border-slate-100 rounded-xl overflow-hidden shadow-sm bg-red-50/10 flex flex-col min-h-[300px]">
+                            <div class="bg-red-600 text-white p-3.5 flex items-center justify-between">
+                                <div class="flex items-center space-x-2">
+                                    <span class="bg-white/20 px-2.5 py-0.5 rounded-md text-xs font-bold">🦁</span>
+                                    <h3 class="font-bold text-sm">Delhaize</h3>
+                                </div>
+                                <button onclick="clearChecked('Delhaize')" class="text-xs bg-white/10 hover:bg-white/20 px-2 py-1 rounded transition text-red-50" title="Verwijder afgevinkte items">
+                                    <i class="fa-solid fa-broom"></i>
+                                </button>
+                            </div>
+                            <div class="p-3 flex-grow flex flex-col">
+                                <ul id="list-Delhaize" class="space-y-1.5 flex-grow">
+                                    <!-- Delhaize items go here -->
+                                </ul>
+                            </div>
+                        </div>
+
+                        <!-- Aldi Column -->
+                        <div class="border border-slate-100 rounded-xl overflow-hidden shadow-sm bg-blue-50/10 flex flex-col min-h-[300px]">
+                            <div class="bg-blue-800 text-white p-3.5 flex items-center justify-between">
+                                <div class="flex items-center space-x-2">
+                                    <span class="bg-white/20 px-2.5 py-0.5 rounded-md text-xs font-bold">Aldi</span>
+                                    <h3 class="font-bold text-sm">Aldi</h3>
+                                </div>
+                                <button onclick="clearChecked('Aldi')" class="text-xs bg-white/10 hover:bg-white/20 px-2 py-1 rounded transition text-blue-50" title="Verwijder afgevinkte items">
+                                    <i class="fa-solid fa-broom"></i>
+                                </button>
+                            </div>
+                            <div class="p-3 flex-grow flex flex-col">
+                                <ul id="list-Aldi" class="space-y-1.5 flex-grow">
+                                    <!-- Aldi items go here -->
+                                </ul>
+                            </div>
+                        </div>
+
+                        <!-- Action Column -->
+                        <div class="border border-slate-100 rounded-xl overflow-hidden shadow-sm bg-cyan-50/10 flex flex-col min-h-[300px]">
+                            <div class="bg-cyan-600 text-white p-3.5 flex items-center justify-between">
+                                <div class="flex items-center space-x-2">
+                                    <span class="bg-white/20 px-2.5 py-0.5 rounded-md text-xs font-bold">🎯</span>
+                                    <h3 class="font-bold text-sm">Action</h3>
+                                </div>
+                                <button onclick="clearChecked('Action')" class="text-xs bg-white/10 hover:bg-white/20 px-2 py-1 rounded transition text-cyan-50" title="Verwijder afgevinkte items">
+                                    <i class="fa-solid fa-broom"></i>
+                                </button>
+                            </div>
+                            <div class="p-3 flex-grow flex flex-col">
+                                <ul id="list-Action" class="space-y-1.5 flex-grow">
+                                    <!-- Action items go here -->
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Mobile Action bar (Share) -->
+                <div class="sm:hidden w-full">
+                    <button onclick="exportFullList()" class="w-full flex items-center justify-center space-x-2 bg-emerald-500 hover:bg-emerald-600 active:bg-emerald-700 text-white p-4 rounded-xl font-semibold shadow-md transition duration-200">
+                        <i class="fa-solid fa-share-nodes"></i>
+                        <span>Deel Boodschappenlijst</span>
+                    </button>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Modal voor het snel toevoegen van ingrediënten uit een dagmenu -->
+    <div id="import-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center opacity-0 pointer-events-none transition-all duration-300">
+        <div class="bg-white rounded-2xl max-w-md w-full mx-4 overflow-hidden shadow-2xl border border-slate-100 transform scale-95 transition-all duration-300" id="import-modal-content">
+            <div class="p-5 border-b border-slate-100 bg-slate-50 flex items-center justify-between">
+                <h3 class="font-bold text-slate-800 text-base flex items-center">
+                    <i class="fa-solid fa-wand-magic-sparkles text-emerald-500 mr-2.5"></i>
+                    <span>Ingrediënten overzetten</span>
+                </h3>
+                <button onclick="closeImportModal()" class="text-slate-400 hover:text-slate-600 p-1.5 hover:bg-slate-200/50 rounded-lg transition">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-4">
+                <p class="text-xs text-slate-500 leading-relaxed">
+                    We hebben de ingrediënten gesplitst op basis van komma's of nieuwe regels. Kies naar welke winkel je deze wilt sturen:
+                </p>
+                
+                <!-- Gevonden ingrediënten preview -->
+                <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 max-h-32 overflow-y-auto">
+                    <span class="text-[10px] font-bold tracking-wider text-slate-400 uppercase block mb-1">Gevonden items:</span>
+                    <ul id="import-preview-list" class="text-xs text-slate-700 space-y-1 font-medium list-disc list-inside">
+                        <!-- Preview list tags here -->
+                    </ul>
+                </div>
+
+                <!-- Winkel Selector -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-2">Selecteer Bestemmingswinkel:</label>
+                    <select id="import-store-select" class="w-full p-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20 cursor-pointer">
+                        <option value="Albert Heijn">🛒 Albert Heijn</option>
+                        <option value="Delhaize">🦁 Delhaize</option>
+                        <option value="Aldi">🇩 Aldi</option>
+                        <option value="Action">🎯 Action</option>
+                    </select>
+                </div>
+            </div>
+            <div class="p-4 bg-slate-50 border-t border-slate-100 flex items-center justify-end space-x-3">
+                <button onclick="closeImportModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold hover:bg-slate-100 text-slate-600 transition">
+                    Annuleren
+                </button>
+                <button onclick="confirmImportIngredients()" class="bg-emerald-500 hover:bg-emerald-600 text-white px-5 py-2.5 rounded-xl text-xs font-semibold shadow-md shadow-emerald-100 transition">
+                    Voeg items toe
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-6 mt-12">
+        <div class="max-w-7xl mx-auto px-4 text-center text-xs text-slate-400 font-medium">
+            <p>© 2026 Slimme Boodschappenplanner. Met liefde gemaakt voor een overzichtelijke week.</p>
+        </div>
+    </footer>
+
+    <script>
+        // Lijst met dagen van de week
+        const DAGEN = ['Maandag', 'Dinsdag', 'Woensdag', 'Donderdag', 'Vrijdag', 'Zaterdag', 'Zondag'];
+        
+        // Lijst met beschikbare winkels
+        const WINKELS = ['Albert Heijn', 'Delhaize', 'Aldi', 'Action'];
+
+        // Standaard lege app-state
+        let state = {
+            weekmenu: {
+                'Maandag': { dish: '', ingredients: '' },
+                'Dinsdag': { dish: '', ingredients: '' },
+                'Woensdag': { dish: '', ingredients: '' },
+                'Donderdag': { dish: '', ingredients: '' },
+                'Vrijdag': { dish: '', ingredients: '' },
+                'Zaterdag': { dish: '', ingredients: '' },
+                'Zondag': { dish: '', ingredients: '' }
+            },
+            shoppingList: []
+        };
+
+        // Tijdelijke opslag voor import functionaliteit
+        let activeImportData = {
+            day: '',
+            ingredients: []
+        };
+
+        // App initialisatie bij het laden van de pagina
+        window.onload = function() {
+            loadState();
+            renderWeekmenu();
+            renderShoppingLists();
+            updateGlobalProgress();
+        };
+
+        // Laad gegevens uit localStorage
+        function loadState() {
+            const savedState = localStorage.getItem('smarta_planner_state_v1');
+            if (savedState) {
+                try {
+                    state = JSON.parse(savedState);
+                    
+                    // Valideer of alle dagen bestaan (backwards compatibility)
+                    DAGEN.forEach(day => {
+                        if (!state.weekmenu[day]) {
+                            state.weekmenu[day] = { dish: '', ingredients: '' };
+                        }
+                    });
+                } catch (e) {
+                    console.error("Fout bij het laden van opgeslagen gegevens, herstarten met schone lei.", e);
+                }
+            }
+        }
+
+        // Sla gegevens op naar localStorage
+        function saveState() {
+            localStorage.setItem('smarta_planner_state_v1', JSON.stringify(state));
+            updateGlobalProgress();
+        }
+
+        // Render de weekkaarten aan de linkerkant
+        function renderWeekmenu() {
+            const container = document.getElementById('weekmenu-container');
+            container.innerHTML = '';
+
+            DAGEN.forEach(day => {
+                const data = state.weekmenu[day];
+                const dayId = day.toLowerCase();
+
+                const card = document.createElement('div');
+                card.className = "bg-slate-50/50 rounded-xl p-4 border border-slate-200/60 hover:border-slate-300 transition-all duration-200 relative group";
+                
+                card.innerHTML = `
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-sm font-bold text-slate-800 flex items-center">
+                            <i class="fa-regular fa-calendar-check text-emerald-500 mr-2 text-xs"></i>
+                            ${day}
+                        </span>
+                        <!-- Quick actions voor ingrediënten overzetten indien ingevuld -->
+                        <button onclick="triggerImportIngredients('${day}')" 
+                                class="import-btn text-xs bg-emerald-50 text-emerald-700 hover:bg-emerald-100 px-2 py-1 rounded-lg font-semibold transition flex items-center space-x-1 ${data.ingredients.trim() ? '' : 'hidden'}"
+                                title="Zet deze ingrediënten op je boodschappenlijst">
+                            <i class="fa-solid fa-basket-shopping text-[10px]"></i>
+                            <span>Zet op lijst</span>
+                        </button>
+                    </div>
+
+                    <div class="space-y-2.5">
+                        <!-- Diner / Gerecht Input -->
+                        <div>
+                            <label class="block text-[10px] uppercase font-bold text-slate-400 tracking-wider mb-0.5">Gerecht</label>
+                            <input type="text" 
+                                   id="dish-${dayId}" 
+                                   value="${escapeHtml(data.dish)}" 
+                                   placeholder="Wat eten we vandaag?" 
+                                   onchange="updateWeekmenuValue('${day}', 'dish', this.value)"
+                                   class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs focus:ring-1 focus:ring-emerald-500 focus:outline-none focus:border-emerald-500 transition duration-150">
+                        </div>
+
+                        <!-- Ingrediënten Textarea -->
+                        <div>
+                            <label class="block text-[10px] uppercase font-bold text-slate-400 tracking-wider mb-0.5">Ingrediënten (gescheiden door komma of nieuwe regel)</label>
+                            <textarea id="ingredients-${dayId}" 
+                                      placeholder="Bijv. Kipfilet, Rijst, Paprika..." 
+                                      onchange="updateWeekmenuValue('${day}', 'ingredients', this.value)"
+                                      class="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs focus:ring-1 focus:ring-emerald-500 focus:outline-none focus:border-emerald-500 transition duration-150 h-14 resize-none">${escapeHtml(data.ingredients)}</textarea>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // Update waarden van het weekmenu in de state
+        function updateWeekmenuValue(day, field, value) {
+            state.weekmenu[day][field] = value;
+            saveState();
+
+            // Toggle "Zet op lijst" knop zichtbaarheid op basis van gevulde ingrediënten
+            const dayId = day.toLowerCase();
+            const btn = document.querySelector(`#weekmenu-container div:has(#dish-${dayId}) .import-btn`);
+            if (btn) {
+                if (field === 'ingredients') {
+                    if (value.trim()) {
+                        btn.classList.remove('hidden');
+                    } else {
+                        btn.classList.add('hidden');
+                    }
+                }
+            }
+        }
+
+        // Sorteer en render de boodschappenlijstjes per winkel
+        function renderShoppingLists() {
+            // Maak alle lijsten leeg
+            WINKELS.forEach(store => {
+                const listEl = document.getElementById(`list-${store.replace(' ', '-')}`);
+                if (listEl) listEl.innerHTML = '';
+            });
+
+            // Sorteer items
+            state.shoppingList.forEach(item => {
+                const storeId = item.store.replace(' ', '-');
+                const listEl = document.getElementById(`list-${storeId}`);
+                if (listEl) {
+                    const li = document.createElement('li');
+                    li.className = `flex items-center justify-between p-2.5 rounded-lg border border-slate-100 hover:bg-slate-50 transition duration-150 ${item.checked ? 'bg-slate-50/70 text-slate-400' : 'bg-white text-slate-700'}`;
+                    
+                    li.innerHTML = `
+                        <div class="flex items-center space-x-2.5 min-w-0 flex-grow cursor-pointer" onclick="toggleItem('${item.id}')">
+                            <span class="flex-shrink-0 w-5 h-5 flex items-center justify-center rounded-md border ${item.checked ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300 bg-white text-transparent'} transition duration-150">
+                                <i class="fa-solid fa-check text-xs"></i>
+                            </span>
+                            <span class="text-xs font-medium truncate ${item.checked ? 'line-through text-slate-400' : ''}">${escapeHtml(item.name)}</span>
+                        </div>
+                        <div class="flex items-center space-x-1 flex-shrink-0 opacity-0 group-hover:opacity-100 focus-within:opacity-100 md:opacity-100 ml-2">
+                            <button onclick="editItem('${item.id}')" class="p-1 hover:bg-slate-200/60 rounded text-slate-400 hover:text-slate-600 transition" title="Bewerken">
+                                <i class="fa-solid fa-pen text-[10px]"></i>
+                            </button>
+                            <button onclick="deleteItem('${item.id}')" class="p-1 hover:bg-red-100 rounded text-slate-400 hover:text-red-600 transition" title="Verwijderen">
+                                <i class="fa-solid fa-trash-can text-[10px]"></i>
+                            </button>
+                        </div>
+                    `;
+                    // Voeg hover-functionaliteit class toe om knoppen er leuk uit te laten zien
+                    li.classList.add('group');
+                    listEl.appendChild(li);
+                }
+            });
+
+            // Toon "Leeg" melding als een winkel geen items heeft
+            WINKELS.forEach(store => {
+                const storeId = store.replace(' ', '-');
+                const listEl = document.getElementById(`list-${storeId}`);
+                const hasItems = state.shoppingList.some(item => item.store === store);
+                
+                if (listEl && !hasItems) {
+                    listEl.innerHTML = `
+                        <div class="flex flex-col items-center justify-center py-8 text-slate-400 text-center flex-grow">
+                            <i class="fa-solid fa-clipboard-check text-slate-200 text-2xl mb-1.5"></i>
+                            <span class="text-[11px] font-medium">Lijst is leeg</span>
+                        </div>
+                    `;
+                }
+            });
+        }
+
+        // Formulier afhandeling handmatig item toevoegen
+        function handleFormSubmit(e) {
+            e.preventDefault();
+            const input = document.getElementById('new-item-name');
+            const storeSelect = document.getElementById('new-item-store');
+            
+            const name = input.value.trim();
+            const store = storeSelect.value;
+
+            if (name) {
+                addItem(name, store);
+                input.value = '';
+                input.focus();
+                showToast(`"${name}" toegevoegd aan ${store}!`);
+            }
+        }
+
+        // Voeg item toe aan de state
+        function addItem(name, store) {
+            const newItem = {
+                id: 'item_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9),
+                name: name,
+                store: store,
+                checked: false
+            };
+            state.shoppingList.push(newItem);
+            saveState();
+            renderShoppingLists();
+        }
+
+        // Checkbox status omdraaien
+        function toggleItem(id) {
+            const item = state.shoppingList.find(i => i.id === id);
+            if (item) {
+                item.checked = !item.checked;
+                saveState();
+                renderShoppingLists();
+            }
+        }
+
+        // Verwijder item uit de state
+        function deleteItem(id) {
+            const item = state.shoppingList.find(i => i.id === id);
+            state.shoppingList = state.shoppingList.filter(i => i.id !== id);
+            saveState();
+            renderShoppingLists();
+            if (item) {
+                showToast(`"${item.name}" verwijderd.`);
+            }
+        }
+
+        // Bewerk de naam of winkel van een item
+        function editItem(id) {
+            const item = state.shoppingList.find(i => i.id === id);
+            if (!item) return;
+
+            const newName = prompt("Bewerk item naam:", item.name);
+            if (newName !== null && newName.trim() !== "") {
+                item.name = newName.trim();
+                saveState();
+                renderShoppingLists();
+                showToast("Item gewijzigd!");
+            }
+        }
+
+        // Verwijder alle afgevinkte items voor een specifieke winkel
+        function clearChecked(store) {
+            const initialLength = state.shoppingList.length;
+            state.shoppingList = state.shoppingList.filter(item => !(item.store === store && item.checked));
+            
+            if (state.shoppingList.length < initialLength) {
+                saveState();
+                renderShoppingLists();
+                showToast(`Afgevinkte items voor ${store} opgeruimd!`);
+            } else {
+                showToast(`Geen afgevinkte items om op te ruimen bij ${store}.`, 'info');
+            }
+        }
+
+        // Bereken globaal voortgangspercentage
+        function updateGlobalProgress() {
+            const total = state.shoppingList.length;
+            const checked = state.shoppingList.filter(i => i.checked).length;
+            
+            const percent = total > 0 ? Math.round((checked / total) * 100) : 0;
+            
+            const bar = document.getElementById('total-progress-bar');
+            const text = document.getElementById('total-progress-text');
+            
+            if (bar && text) {
+                bar.style.width = `${percent}%`;
+                text.textContent = `${percent}%`;
+            }
+        }
+
+        // Open de import wizard voor ingrediënten
+        function triggerImportIngredients(day) {
+            const data = state.weekmenu[day];
+            if (!data || !data.ingredients.trim()) return;
+
+            // Split de ingrediënten op komma of nieuwe regels
+            let items = data.ingredients
+                .split(/[,\n]/)
+                .map(i => i.trim())
+                .filter(i => i.length > 0);
+
+            if (items.length === 0) {
+                showToast("Geen geldige ingrediënten gevonden om te importeren.", "info");
+                return;
+            }
+
+            activeImportData = {
+                day: day,
+                ingredients: items
+            };
+
+            // Render de preview in de modal
+            const previewList = document.getElementById('import-preview-list');
+            previewList.innerHTML = '';
+            items.forEach(item => {
+                const li = document.createElement('li');
+                li.textContent = item;
+                previewList.appendChild(li);
+            });
+
+            // Open Modal
+            const modal = document.getElementById('import-modal');
+            const modalContent = document.getElementById('import-modal-content');
+            
+            modal.classList.remove('opacity-0', 'pointer-events-none');
+            modalContent.classList.remove('scale-95');
+            modalContent.classList.add('scale-100');
+        }
+
+        // Sluit de import modal
+        function closeImportModal() {
+            const modal = document.getElementById('import-modal');
+            const modalContent = document.getElementById('import-modal-content');
+            
+            modal.classList.add('opacity-0', 'pointer-events-none');
+            modalContent.classList.remove('scale-100');
+            modalContent.classList.add('scale-95');
+        }
+
+        // Bevestig import en voeg items toe
+        function confirmImportIngredients() {
+            const select = document.getElementById('import-store-select');
+            const chosenStore = select.value;
+
+            if (activeImportData.ingredients && activeImportData.ingredients.length > 0) {
+                activeImportData.ingredients.forEach(name => {
+                    addItem(name, chosenStore);
+                });
+
+                closeImportModal();
+                showToast(`${activeImportData.ingredients.length} items toegevoegd aan ${chosenStore}!`);
+                
+                // Leeg de actieve import state
+                activeImportData = { day: '', ingredients: [] };
+            }
+        }
+
+        // Exporteer en kopieer de lijst als nette tekst naar klembord
+        function exportFullList() {
+            if (state.shoppingList.length === 0) {
+                showToast("Je boodschappenlijst is nog leeg!", "info");
+                return;
+            }
+
+            let exportText = `🛒 *MIJN BOODSCHAPPENLIJST* 🛒\n\n`;
+
+            WINKELS.forEach(store => {
+                const storeItems = state.shoppingList.filter(item => item.store === store);
+                if (storeItems.length > 0) {
+                    exportText += `📍 *${store.toUpperCase()}*\n`;
+                    storeItems.forEach(item => {
+                        const status = item.checked ? '✅' : '⬜';
+                        exportText += `${status} ${item.name}\n`;
+                    });
+                    exportText += `\n`;
+                }
+            });
+
+            // Genereer ook kort weekmenu overzicht
+            exportText += `📅 *WEEKMENU OVERZICHT*\n`;
+            DAGEN.forEach(day => {
+                const meal = state.weekmenu[day].dish || 'Nog niet gepland';
+                exportText += `• ${day}: ${meal}\n`;
+            });
+
+            // Kopieer naar klembord via de veilige fallback
+            const tempTextarea = document.createElement('textarea');
+            tempTextarea.value = exportText;
+            document.body.appendChild(tempTextarea);
+            tempTextarea.select();
+            
+            try {
+                document.execCommand('copy');
+                showToast("Lijst gekopieerd naar klembord! Je kunt deze nu plakken in WhatsApp.");
+            } catch (err) {
+                console.error("Fout met kopiëren: ", err);
+                showToast("Kopiëren mislukt. Selecteer de tekst handmatig.", "error");
+            }
+            
+            document.body.removeChild(tempTextarea);
+        }
+
+        // Reset de hele applicatie
+        function resetAllData() {
+            const confirmClear = confirm("Weet je zeker dat je ALLES wilt wissen? Zowel het weekmenu als je boodschappenlijstjes worden volledig leeggemaakt.");
+            if (confirmClear) {
+                state = {
+                    weekmenu: {
+                        'Maandag': { dish: '', ingredients: '' },
+                        'Dinsdag': { dish: '', ingredients: '' },
+                        'Woensdag': { dish: '', ingredients: '' },
+                        'Donderdag': { dish: '', ingredients: '' },
+                        'Vrijdag': { dish: '', ingredients: '' },
+                        'Zaterdag': { dish: '', ingredients: '' },
+                        'Zondag': { dish: '', ingredients: '' }
+                    },
+                    shoppingList: []
+                };
+                saveState();
+                renderWeekmenu();
+                renderShoppingLists();
+                showToast("Alle gegevens zijn gereset!");
+            }
+        }
+
+        // Custom Toast Notificatie Manager
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-message');
+            const toastIcon = document.getElementById('toast-icon');
+
+            toastMsg.textContent = message;
+            
+            if (type === 'error') {
+                toastIcon.innerHTML = `<i class="fa-solid fa-circle-exclamation text-red-400"></i>`;
+            } else if (type === 'info') {
+                toastIcon.innerHTML = `<i class="fa-solid fa-circle-info text-blue-400"></i>`;
+            } else {
+                toastIcon.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-400"></i>`;
+            }
+
+            // Animatie in
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            // Automatisch weghalen na 3 seconden
+            setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        // Helper functie om HTML-injecties tegen te gaan
+        function escapeHtml(text) {
+            if (!text) return '';
+            return text
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+    </script>
+</body>
+</html>
